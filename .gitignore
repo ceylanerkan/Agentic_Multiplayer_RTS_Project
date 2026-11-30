@@ -88,3 +88,5 @@ evaluation/results_table.md
 # report generator (tools/report): npm install docx
 tools/report/node_modules/
 tools/report/package*.json
+# C# code zip (built by tools/report/code_pdf.py, only for uploading)
+docs/report/csharp-code.zip

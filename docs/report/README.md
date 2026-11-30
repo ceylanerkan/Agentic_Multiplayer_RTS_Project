@@ -10,3 +10,6 @@ the automatic matches (`fig2_base.png` from `AutoPlayTest` with `RTS_AUTOPLAY_LO
     python tools/report/figure.py docs/report/fig1_architecture.png
     node tools/report/build.js docs/report/report.md docs/report/fig1_architecture.png docs/report/report.docx
     powershell -ExecutionPolicy Bypass -File tools/report/to_pdf.ps1  # needs Microsoft Word
+
+`csharp-code.pdf` (instructor's request, 30 Nov 2026) lists all 76 C# files of the Unity project (`Assets/Scripts`, `Assets/Tests`) with line
+numbers, 137 pages; `csharp-code.zip` holds the same files (not in git). Both are built by `python tools/report/code_pdf.py` (Pygments + Microsoft Edge).

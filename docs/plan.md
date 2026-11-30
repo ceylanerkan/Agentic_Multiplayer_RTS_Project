@@ -188,6 +188,8 @@ Kurulu: `C:\Users\erkan\.venvs\laya`, model `convaiinnovations/laya` sabit sür�
       (7.3), MCP istemcisi araçları listeliyor (6.1), raporda MCP logu (Ek F), 21 sorunun ham sonuçları (Ek G), esin kaynağı, kazanma koşulu,
       gerçek araç sırası, iki geçersiz plan örneği. Rapor 8 sayfa.
 - [x] Öğrenci: rapora ad ve numara (26 Kasım, Claude yazdı). (Video yok, öğrencinin kararı.)
+- [x] Claude (30 Kasım, hocanın isteği "C# kodu PDF"): `docs/report/csharp-code.pdf` (76 dosya, 10.025 satır, 137 sayfa, satır numaralı) ve
+      `csharp-code.zip` (git dışı). Üretici `tools/report/code_pdf.py`. Teslimde: `report.pdf`, `csharp-code.pdf`, `csharp-code.zip`.
 
 ### 5. Kapanış (29-30 Kasım)
 - [x] Claude (25 Kasım): tam `pytest -q ai evaluation` (88), gizli anahtar taraması (temiz), temiz klonda dizin + testler + mock değerlendirme çalıştı.
