@@ -74,7 +74,8 @@ def get_visible_enemies(ctx):
             if foe in done or foe in NO_COUNTER or not beaten_by:
                 continue
             done.add(foe)
-            now = "; ".join(f"{u}: {estimate_plan_cost(ctx, [{'kind': 'unit', 'id': u, 'count': 1}])['verdict']}" for u in beaten_by)
+            now = "; ".join(f"{u}: {estimate_plan_cost(ctx, [{'kind': 'unit', 'id': u, 'count': 1}], where=False)['verdict']}"
+                            for u in beaten_by)
             counters.append(f"{foe} loses against {' and '.join(beaten_by)} (game data). Now {now}")
         if counters:
             out["counters"] = counters
@@ -93,8 +94,9 @@ def get_recent_events(ctx, limit=10):
     return _live(ctx, lambda s: {"events": s["recent_events"][:limit]})
 
 
-def estimate_plan_cost(ctx, items):
-    """items: list of {"kind": unit|building|technology, "id": key, "count": 1..50}."""
+def estimate_plan_cost(ctx, items, where=True):
+    """items: list of {"kind": unit|building|technology, "id": key, "count": 1..50}. where=False: the verdict leaves out where a
+    single unit type is trained (get_visible_enemies uses it for its short `counters`)."""
     if not isinstance(items, list) or not 1 <= len(items) <= 10:
         return {"error": "items must be a list of 1 to 10 entries"}
     total, pop, lines = {"wood": 0, "food": 0, "gold": 0}, 0, []
@@ -115,9 +117,15 @@ def estimate_plan_cost(ctx, items):
             total[res] += amt * count
         if kind == "unit":
             pop += rec["population"] * count
-        lines.append({"kind": kind, "id": key, "count": count, "cost": rec["cost"]})
+        # where it is made: asked how to queue Warships fast, the model answered "several Barracks" (instructor's questions, 3 Dec)
+        made_at = rec.get("trained_at") or rec.get("researched_at") or "a villager builds it"
+        lines.append({"kind": kind, "id": key, "count": count, "cost": rec["cost"], "made_at": made_at})
     out = {"items": lines, "total_cost": total, "population_needed": pop}
     if ctx.snapshot:
+        owned = {b["type"]: b["count"] for b in ctx.snapshot["own_buildings"]}   # completed buildings only
+        for i in lines:
+            if i["made_at"] in BUILDINGS:
+                i["you_have"] = owned.get(i["made_at"], 0)
         have = ctx.snapshot["resources"]
         out["missing"] = {r: max(0, total[r] - have[r]) for r in total}
         out["affordable"] = all(v == 0 for v in out["missing"].values())
@@ -158,7 +166,10 @@ def estimate_plan_cost(ctx, items):
             others = [i for i in lines if i is not unit]
             left_over = {r: have[r] - total[r] + unit["cost"].get(r, 0) * unit["count"] for r in have}
             fits = min([max(0, free) // per] + by_resources(left_over))
-            out["verdict"] += f". At most {fits} {unit['id']} possible now"
+            if fits >= unit["count"]:
+                out["verdict"] += f". At most {fits} {unit['id']} possible now"
+            else:   # "NOT possible ... At most 4 possible" read as "4 more need more resources" (instructor's questions, 3 Dec)
+                out["verdict"] += f". Only {fits} {unit['id']} are possible now (this plan asks for {unit['count']})"
             if others:
                 out["verdict"] += f" if {' and '.join(i['id'] for i in others)} {'is' if len(others) == 1 else 'are'} paid as well"
             house = KINDS["building"]["house"]
@@ -168,6 +179,10 @@ def estimate_plan_cost(ctx, items):
                 more = min([(max(0, free) + house["population_provided"]) // per] + by_resources(left))
                 price = ", ".join(f"{v} {r}" for r, v in house["cost"].items())
                 out["verdict"] += f"; after building one more House ({price}, +{house['population_provided']} population): at most {more}"
+            if where:
+                b = unit["made_at"]
+                out["verdict"] += (f". {unit['id']} is trained at the {b} (you have {unit.get('you_have', 0)}); each {b} has its own "
+                                   f"queue of at most 5, and buildings of the same kind train at the same time")
     return out
 
 

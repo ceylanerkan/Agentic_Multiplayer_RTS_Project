@@ -134,6 +134,15 @@ def evidence(plan, used, history, tool_names):
     return kept[:12]
 
 
+def priced_unit(call):
+    """The unit of an estimate_plan_cost call for one unit type, else None. Asked whether to defend, the model priced Spearmen and
+    Cavalry at 4, 8, 12 and 16 (8 calls, 63 s) and mixed up the verdicts (instructor's questions, 3 Dec)."""
+    items = (call.get("args") or {}).get("items") if call["name"] == "estimate_plan_cost" else None
+    if isinstance(items, list) and len(items) == 1 and isinstance(items[0], dict) and items[0].get("kind") == "unit":
+        return items[0].get("id") if isinstance(items[0].get("id"), str) else None
+    return None
+
+
 def refusal_plan(text):
     """The model's own words as an answer without actions (confidence 0.5: the model gave none)."""
     summary = " ".join(text.split())
@@ -286,6 +295,7 @@ class Agent:
         self.checked = []
         asked = False                         # the model has called a tool itself
         seen = set()
+        priced = {}                           # unit -> verdict of its estimate_plan_cost call
         self.routed = []
         if self.router is not None:
             self._prefetch(session, question, {t["name"] for t in tools}, history, used, seen)
@@ -307,8 +317,11 @@ class Agent:
                 fresh = False
                 for c in reply.tool_calls:
                     key = json.dumps([c["name"], c["args"]], sort_keys=True)
+                    unit = priced_unit(c)
                     if key in seen:
                         result = {"note": "already called with these arguments, see the result above"}
+                    elif unit in priced:   # the same unit with another count: its verdict already says how many are possible
+                        result = {"note": f"{unit} was priced before, another count changes nothing: {priced[unit]}"}
                     elif len(used) >= MAX_TOOL_CALLS:
                         result = {"error": "tool call limit reached"}
                     else:
@@ -316,6 +329,8 @@ class Agent:
                         used.append(c["name"])
                         fresh = True
                         result = self._call_tool(session, c["name"], c["args"])
+                        if unit and isinstance(result, dict) and "verdict" in result:
+                            priced[unit] = result["verdict"]
                     history.append({"role": "tool", "name": c["name"], "result": result})
                 if not fresh or len(used) >= MAX_TOOL_CALLS:   # only repeats, or enough: no more tools
                     final = True
