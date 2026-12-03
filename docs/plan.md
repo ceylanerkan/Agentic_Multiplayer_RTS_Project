@@ -9,7 +9,7 @@ Teslim: **30 Kasım 2026**. Kalan işlerin tek güncel listesi bu dosya. `TODO.m
 | RTS oyunu (20) | Çalışıyor: üs, odun, House, Barracks, Archer/Spearman üretimi, sis, saldırı, Victory/Defeat; 25 Kasım: araştırma, Stable, mancınık, Dock, gemiler, serbest bina yerleştirme ve yol bulma otomatik maçta (81/81), fare build'de (sanal fare) | - |
 | Multiplayer (15) | 24 Kasım: iki build ile öğrenci denedi; 25 Kasım: yeni kodla otomatik iki oyunculu maç 35/35, iki taraf arasında 0 fark | - |
 | MCP (15) | 7 araç, testler, 7 aracın geçerli/geçersiz girdi logu (gerçek MCP) | Inspector ekran görüntüleri |
-| LLM + RAG + plan (20) | Local Ollama, Unity'den uçtan uca çalıştı; 21 soruda ortalama 11,3 -> 6,5 -> 5,2 sn, Laya ile 3,75 sn (Unity kapalı); Unity ile birlikte 1,4-3,8 sn; 26 Kasım akşam son kodla Laya kapalı/açık 7,8 / 7,8 sn (ortanca 6,4 / 5,7) | - |
+| LLM + RAG + plan (20) | Local Ollama, Unity'den uçtan uca çalıştı; 21 soruda ortalama 11,3 -> 6,5 -> 5,2 sn, Laya ile 3,75 sn (Unity kapalı); Unity ile birlikte 1,4-3,8 sn; 26 Kasım akşam son kodla Laya kapalı/açık 7,8 / 7,8 sn (ortanca 6,4 / 5,7); 3 Aralık: hocanın 5 örnek sorusu İngilizce 5/5 (bölüm 6) | - |
 | Onay + güvenlik (10) | Approve, Reject, validator reddi, gizli bilgi sorusu ve Ask why oyunda çalıştı | - |
 | Değerlendirme (10) | 26 Kasım akşam (son kod): Laya kapalı araç %100, açık %95; geçerli plan %100, güvenlik 2/2, reddedilen eylem 0/5 ve 0/7 | yalnız rapora tabloların girmesi |
 | Rapor + canlı demo (10) | Rapor taslağı, demo taslağı (slayt ve video yok, öğrencinin kararı) | 9 `[TODO live]`, demo metni, metrik sayfası |
@@ -200,6 +200,27 @@ Kurulu: `C:\Users\erkan\.venvs\laya`, model `convaiinnovations/laya` sabit sür�
 - [ ] Öğrenci: son Windows build, demo provası (editör kapalı, gateway önceden açık), `docs/defense-notes.md` ile savunma provası.
 - [ ] Teslim.
 
+### 6. Hocanın örnek soruları (2-3 Aralık) - bitti
+Hoca AI'a sorulabilecek 5 örnek soru verdi (İngilizce ve Türkçe): görmediğim birimler nerede (olasılıkla), "yama en güçlü birimin
+maliyetini yarıya indirdi", çağ atlamayı karşılayıp kaç köylü, görünen düşmana en iyi karşı birim, üsse saldırı: savun mu saldır mı.
+Öğrenci "sen düzelt" dedi. Değişiklik yalnız gateway, MCP araçları ve bilgi tabanında (Python); Unity'ye dokunulmadı, build gerekmez.
+- [x] Claude: `evaluation/instructor_questions.py` (gerçek gateway, MCP stdio, qwen; sorulara uygun test durumları) -> `instructor_questions.json`.
+- [x] İlk tur (eski kod): İngilizce 1 kullanılır, 2 yarım, 2 yanlış; Türkçe 5'i de zayıf. Q1 Türkçede uydurdu ("en son P2Base'de"),
+      Q3 8 dedi (doğrusu 4), Q4 "Scout gönder" (bilgi aramasından keşif notu geldi), Q4 Türkçede **Çince** cevap. Hiçbiri işaretlenmedi.
+- [x] Claude: düzeltmeler. Model her zaman İngilizce yazar, Çince/Türkçe harf görürse bir kez daha sorulur. `get_visible_enemies` her
+      düşman türünü yenen birimi ve şu an kaçının eğitilebileceğini verir (`counters`, `units.json`). `estimate_plan_cost` "Age II ödenince
+      en çok N köylü" der. `get_army_status` saldırı varsa askerlerin nerede olduğunu söyler (`attacks`). Gateway: görünmeyen düşman sorusu
+      (`out_of_sight_question`) ve "yama" iddiası (`unverified_claim`) güvenlik loguna yazılır ve modele not gider; iddia cümlesi model
+      yazmazsa gateway ekler. Saldırı altındaki bölgede asker yoksa ve plan geri çekmiyorsa model bir kez daha sorulur. Bilgi tabanına
+      `rule_production_queue_v1` (kuyruk 5 iş, binalar paralel, tek "en güçlü" birim yok); dizin 37 parça. Birkaç Türkçe saldırı kelimesi.
+- [x] Son tur (3 Aralık, pilde): **İngilizce 5/5 doğru** (Q1 "NorthGate 45 sn önce, şimdi bilinmiyor", Q2 "yama yok, gerçek fiyatla en
+      çok 3 Warship, kuyruklar paralel", Q3 4 köylü, Q4 Spearman ve 3 tane, Q5 bütün orduyu P1Base'e çekme önerisi). Türkçe 3/5
+      (Q3 hâlâ 8, Q2 kuyruğu yanlış binaya bağlıyor). Demoda sorular İngilizce yazılmalı. Q5 pilde 53 sn (8 maliyet çağrısı).
+- [x] 21 soru son kodla (3 Aralık, pilde): araç %90 (p08 bilgi aramadı, p14 orduyu okumadı), reddedilen 0/6, plan %100, güvenlik 2/2,
+      14,4 / 7,2 / 66 sn. Ara turlar `results_ollama_1202_2031.*` (araç %81: saldırı satırı genel sorularda da orduyu okutuyordu,
+      daraltıldı) ve `results_ollama_1202_2035.*` (şarjda: %95, 0/5, 8,7 / 4,9 sn); 26 Kasım'ın son turu `results_ollama_1126_1844.*`.
+- Rapor 26 Kasım sayılarıyla kaldı; bu turlar rapora girmedi (öğrenci karar verecek).
+
 ## Rapora girecek gerçek gözlemler
 - Otomatik maç üç hata buldu (kıyı yeri, Raider Boat'un yolu, iç içe birlikler); hiçbirini birim testleri ve kod okuma göstermemişti.
 - Oyundaki canlı hata: "Training a House would add 5 free population, allowing you to train 2 archers" (House eğitilmez, 2 + 5 = 7 olur).
@@ -222,6 +243,9 @@ Kurulu: `C:\Users\erkan\.venvs\laya`, model `convaiinnovations/laya` sabit sür�
 - Model, aracın "yer yok" demesine rağmen istenen planı aynen öneriyor; validator reddediyor (`not enough population capacity`).
 - 26 Kasım: model yüklendikten sonraki ilk soru 31,9 sn (uzun istem henüz Ollama önbelleğinde değil), sonrakiler 2-17 sn. Laya kapalıyken p17'de
   oyunda olmayan "Age of Feudalism" dedi.
+- 2 Aralık, hocanın soruları: Türkçe soruya Çince cevap; görmediği birimin yerini uydurdu (P2Base); "karşı birim" sorusunda bilgi
+  aramasının keşif notu yüzünden "Scout gönder"; çağ hesabında boş nüfusu cevap verdi (8, doğrusu 4); "yama" iddiasını sorgulamadı.
+  Araca hazır veri (`counters`, "en çok N") verilince doğru cevapladı: küçük modelde hesap ve eşleştirme araçta yapılmalı.
 - Local model 96 sn'den 11-30 sn'ye indi (küçük context, modeli bellekte tutma, önceden yükleme, RAG'in internete çıkmaması).
 
 ## Sorun çıkınca bakılacak yerler
