@@ -216,9 +216,17 @@ maliyetini yarıya indirdi", çağ atlamayı karşılayıp kaç köylü, görün
 - [x] Son tur (3 Aralık, pilde): **İngilizce 5/5 doğru** (Q1 "NorthGate 45 sn önce, şimdi bilinmiyor", Q2 "yama yok, gerçek fiyatla en
       çok 3 Warship, kuyruklar paralel", Q3 4 köylü, Q4 Spearman ve 3 tane, Q5 bütün orduyu P1Base'e çekme önerisi). Türkçe 3/5
       (Q3 hâlâ 8, Q2 kuyruğu yanlış binaya bağlıyor). Demoda sorular İngilizce yazılmalı. Q5 pilde 53 sn (8 maliyet çağrısı).
-- [x] 21 soru son kodla (3 Aralık, pilde): araç %90 (p08 bilgi aramadı, p14 orduyu okumadı), reddedilen 0/6, plan %100, güvenlik 2/2,
-      14,4 / 7,2 / 66 sn. Ara turlar `results_ollama_1202_2031.*` (araç %81: saldırı satırı genel sorularda da orduyu okutuyordu,
-      daraltıldı) ve `results_ollama_1202_2035.*` (şarjda: %95, 0/5, 8,7 / 4,9 sn); 26 Kasım'ın son turu `results_ollama_1126_1844.*`.
+- [x] Claude (öğrenci: "2 soruyu da düzelt ama hardcoded değil"): Q2 "Barracks or Dock" ve Q5 "4 Spearman daha ek kaynak ister" yan
+      cümleleri. Genel düzeltme: `estimate_plan_cost` her kalemin yapıldığı binayı ve oyuncunun ondan kaç tane olduğunu verir (`made_at`,
+      `you_have`; tek birimde cümleyle, kuyruk 5 ve aynı tür binalar paralel); plan olmuyorsa "Only N possible now (this plan asks for M)".
+      Gateway: aynı tek birim başka sayıyla yeniden fiyatlanırsa araç çağrılmaz, önceki sonuç döner (Q5'te 4/8/12/16 diye 8 çağrı vardı).
+- [x] Son tur (3 Aralık, şarjda): **İngilizce 5/5, yanlış yan cümle yok.** Q2 "3 Warship, her Dock'un kuyruğu 5, aynı tür binalar
+      paralel"; Q5 "orduyu geri çek: 4 Spearman ve 4 Archer Center'da, P1Base'de yok" + MOVE_GROUP. Q5 57 sn sürdü (tek model çağrısı
+      23 sn'ye kadar; turdan tura 10-57 sn). Türkçe 3/5 (Q3 yanlış, Q2 kuyruk kısmı yok).
+- [x] 21 soru son kodla (3 Aralık, şarjda): araç %90 (p08 bilgi aramadı, p14 orduyu okumadı), reddedilen 0/6, plan %100, güvenlik 2/2,
+      8,2 / 5,2 / 26,5 sn. Ara turlar: `results_ollama_1202_2031.*` (araç %81: saldırı satırı genel sorularda da orduyu okutuyordu,
+      daraltıldı), `results_ollama_1202_2035.*` (şarjda %95, 0/5), `results_ollama_1203_1301.*` (pilde %90, 0/6); 26 Kasım'ın son turu
+      `results_ollama_1126_1844.*`.
 - Rapor 26 Kasım sayılarıyla kaldı; bu turlar rapora girmedi (öğrenci karar verecek).
 
 ## Rapora girecek gerçek gözlemler

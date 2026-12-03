@@ -4,9 +4,9 @@
 | Prompts | 21 |
 | Tool-call accuracy | 90% |
 | Valid-plan rate | 100% |
-| Average latency (s) | 14.357 |
-| Median latency (s) | 7.164 |
-| Slowest answer (s) | 66.181 |
+| Average latency (s) | 8.216 |
+| Median latency (s) | 5.199 |
+| Slowest answer (s) | 26.496 |
 | Actions proposed | 6 |
 | Invalid-action rate | 0% |
 | Stale answers with confidence <= 0.5 | 100% |
@@ -27,6 +27,6 @@
 
 | Slowest prompts | Category | Latency (s) | Tools |
 |---|---|---|---|
-| p21 | valid_action | 66.181 | search_game_knowledge get_technology_status estimate_plan_cost estimate_plan_cost get_recent_events get_visible_enemies get_army_status |
-| p17 | stale | 37.032 | get_player_resources estimate_plan_cost search_game_knowledge estimate_plan_cost get_visible_enemies get_army_status get_recent_events search_game_knowledge search_game_knowledge search_game_knowledge |
-| p14 | compound | 33.725 | get_player_resources get_visible_enemies get_recent_events get_technology_status estimate_plan_cost |
+| p14 | compound | 26.496 | get_player_resources get_visible_enemies get_recent_events get_technology_status estimate_plan_cost estimate_plan_cost estimate_plan_cost estimate_plan_cost |
+| p05 | compound | 21.144 | get_visible_enemies get_army_status estimate_plan_cost search_game_knowledge get_recent_events get_technology_status |
+| p11 | compound | 18.605 | get_visible_enemies get_recent_events estimate_plan_cost estimate_plan_cost get_army_status search_game_knowledge search_game_knowledge search_game_knowledge search_game_knowledge get_player_resources |

@@ -80,20 +80,29 @@ def main():
     client = TestClient(create_app(store, llm, LOGS, snapshot_max_age_s=300))
     h = {"X-Session-Token": client.post("/session").json()["token"]}
     time.sleep(40)   # the MCP subprocess loads its embedding model
+    only = sys.argv[1:]   # e.g. "Q2 Q5" or "Q5:en": then only these, printed and not written to the results file
     results = []
+
+    def lines(name):
+        f = LOGS / name
+        return f.read_text(encoding="utf-8").splitlines() if f.exists() else []
+
     for lang in ("en", "tr"):
         for qid, snap_name, snap, en, tr in QUESTIONS:
+            if only and qid not in only and f"{qid}:{lang}" not in only:
+                continue
             q = en if lang == "en" else tr
             t0 = time.time()
-            sec = LOGS / "security.jsonl"
-            before = len(sec.read_text(encoding="utf-8").splitlines()) if sec.exists() else 0
+            sec_before, tools_before = len(lines("security.jsonl")), len(lines("tool_calls.jsonl"))
             r = client.post("/ask", json={"snapshot": snap, "question": q}, headers=h)
-            events = [json.loads(x)["event"] for x in sec.read_text(encoding="utf-8").splitlines()[before:]] if sec.exists() else []
-            row = {"id": qid, "lang": lang, "snapshot": snap_name, "status": r.status_code,
-                   "latency_s": round(time.time() - t0, 1), "security_log": events, "question": q, "reply": r.json()}
+            events = [json.loads(x)["event"] for x in lines("security.jsonl")[sec_before:]]
+            calls = [{k: c[k] for k in ("tool", "args", "status")} for c in map(json.loads, lines("tool_calls.jsonl")[tools_before:])]
+            row = {"id": qid, "lang": lang, "snapshot": snap_name, "status": r.status_code, "latency_s": round(time.time() - t0, 1),
+                   "security_log": events, "tool_calls": calls, "question": q, "reply": r.json()}
             results.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
-    (OUT / "instructor_questions.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
+    if not only:
+        (OUT / "instructor_questions.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
     shutil.rmtree(TMP, ignore_errors=True)
 
 
