@@ -37,12 +37,13 @@ def build_server(store, session_id, retriever=None):
 
     @mcp.tool(annotations=READ_ONLY)
     def get_army_status() -> dict:
-        """The player's own units (by type and zone) and buildings."""
+        """The player's own units (by type and zone) and buildings; during an attack, `attacks` says where the military units are."""
         return t.get_army_status(ctx())
 
     @mcp.tool(annotations=READ_ONLY)
     def get_visible_enemies() -> dict:
-        """Enemy units/buildings the player can currently see (fog of war applies)."""
+        """Enemy units/buildings the player can currently see (fog of war applies); `counters`: what beats each of them and how
+        many of that the player can train now."""
         return t.get_visible_enemies(ctx())
 
     @mcp.tool(annotations=READ_ONLY)
@@ -58,7 +59,8 @@ def build_server(store, session_id, retriever=None):
     @mcp.tool(annotations=READ_ONLY)
     def estimate_plan_cost(items: list[dict]) -> dict:
         """Total cost of items [{kind: unit|building|technology, id: key, count: 1-50}] vs current resources, free population
-        and prerequisites. Put all items of one plan into a single call; `verdict` says whether the plan is possible now."""
+        and prerequisites. Put all items of one plan into a single call; `verdict` says whether the plan is possible now and,
+        for a plan with one unit type, at most how many of that unit are possible (with the other items paid as well)."""
         return t.estimate_plan_cost(ctx(), items)
 
     @mcp.tool(annotations=READ_ONLY)

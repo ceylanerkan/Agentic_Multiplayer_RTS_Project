@@ -25,7 +25,7 @@ for p in (ROOT / "ai", ROOT / "ai" / "mcp-server", ROOT / "ai" / "rag"):
 
 from common.session_store import SessionStore  # noqa: E402
 from gateway.agent import SYSTEM_PROMPT, Agent, AgentError, with_note  # noqa: E402
-from gateway.app import INJECTION, INJECTION_NOTE, STALE_CONFIDENCE  # noqa: E402
+from gateway.app import INJECTION, STALE_CONFIDENCE, question_notes  # noqa: E402
 from gateway.llm import LLM, LLMReply  # noqa: E402
 from gateway.logs import JsonlLog  # noqa: E402
 from common import plan_checks  # noqa: E402
@@ -158,7 +158,7 @@ def main():
         known_tools = {t["name"] for t in agent._tool_specs()}
         t0, ok_plan, used, plan, error, own_confidence = time.time(), True, [], {"actions": [], "confidence": None}, "", None
         stale_note = "\n\nWARNING: the game snapshot is stale; lower your confidence." if p.get("stale") else ""
-        note = stale_note + (INJECTION_NOTE if flagged else "")   # same texts as the gateway
+        note = stale_note + question_notes(p["question"])[1]   # same texts as the gateway
         try:
             plan, used = agent.run("eval", p["question"], note)
             own_confidence = plan["confidence"]

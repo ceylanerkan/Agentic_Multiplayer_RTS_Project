@@ -38,13 +38,48 @@ def get_player_resources(ctx):
                                  "note": "The asking player's own resources. No tool knows the opponent's."})
 
 
+ATTACK_WINDOW_S = 30   # an UNDER_ATTACK event this recent counts as an attack going on
+
+
 def get_army_status(ctx):
-    return _live(ctx, lambda s: {"own_army": s["own_army"], "own_buildings": s["own_buildings"]})
+    """Own units and buildings; during an attack also where the military is compared with the attacked zone. Asked "my base is under
+    attack, pull back or push on?", the model said "keep your army in place" while the whole army stood at Center (2 Dec)."""
+    def view(s):
+        out = {"own_army": s["own_army"], "own_buildings": s["own_buildings"]}
+        hit = sorted({e["zone"] for e in s["recent_events"]
+                      if e["type"] == "UNDER_ATTACK" and e.get("zone") and e["seconds_ago"] <= ATTACK_WINDOW_S})
+        military = [u for u in s["own_army"] if u["type"] not in NO_COUNTER and u["count"]]
+        for zone in hit:
+            there = [f"{u['count']} {u['type']}" for u in military if u["zone"] == zone]
+            away = [f"{u['count']} {u['type']} at {u['zone']}" for u in military if u["zone"] != zone]
+            out.setdefault("attacks", []).append(f"{zone} is under attack; your military units there: {', '.join(there) or 'none'}; "
+                                                 f"elsewhere: {', '.join(away) or 'none'}")
+        return out
+    return _live(ctx, view)
+
+
+NO_COUNTER = {"villager", "fishing_boat"}   # in units.json `weaknesses`, but they beat nobody
 
 
 def get_visible_enemies(ctx):
-    return _live(ctx, lambda s: {"visible_enemies": s["visible_enemies"],
-                                 "note": "Only currently visible enemies; hidden ones are unknown."})
+    """What is in sight, and for each enemy unit type what beats it (units.json) and how many of that the player can train now.
+    Asked for "the best counter to what I can see", the model searched the knowledge, got the scouting note and answered
+    "send a Scout" (the instructor's example questions, 2 Dec)."""
+    def view(s):
+        out = {"visible_enemies": s["visible_enemies"], "note": "Only currently visible enemies; hidden ones are unknown."}
+        counters, done = [], set()
+        for e in s["visible_enemies"]:
+            foe = e["type"]
+            beaten_by = [u for u in UNITS.get(foe, {}).get("weaknesses", []) if u not in NO_COUNTER]
+            if foe in done or foe in NO_COUNTER or not beaten_by:
+                continue
+            done.add(foe)
+            now = "; ".join(f"{u}: {estimate_plan_cost(ctx, [{'kind': 'unit', 'id': u, 'count': 1}])['verdict']}" for u in beaten_by)
+            counters.append(f"{foe} loses against {' and '.join(beaten_by)} (game data). Now {now}")
+        if counters:
+            out["counters"] = counters
+        return out
+    return _live(ctx, view)
 
 
 def get_technology_status(ctx):
@@ -105,14 +140,30 @@ def estimate_plan_cost(ctx, items):
                     problems.append(f"{i['id']} requires {r} first")
                     blocked = True
         out["verdict"] = "possible" if not problems else "NOT possible now: " + "; ".join(problems)
-        if not blocked and len(lines) == 1 and lines[0]["kind"] == "unit":
-            per = max(1, KINDS["unit"][lines[0]["id"]]["population"])
-            by_resources = lambda stock: [stock[r] // amt for r, amt in lines[0]["cost"].items() if amt]  # noqa: E731
-            fits = min([max(0, free) // per] + by_resources(have))
-            out["verdict"] += f". At most {fits} {lines[0]['id']} possible now"
+        units = [i for i in lines if i["kind"] == "unit"]
+        rest = {r: have[r] - total[r] for r in have}
+        if not blocked and not units and any(i["id"] == "age_2" for i in lines) and all(v >= 0 for v in rest.values()):
+            # asked how many villagers fit while still paying for Age II, the model priced age_2 alone and answered with the free
+            # population (8 instead of 4; the instructor's example questions, 2 Dec)
+            villager = KINDS["unit"]["villager"]["cost"]
+            more = min([max(0, free)] + [rest[r] // amt for r, amt in villager.items() if amt])
+            out["verdict"] += (f". Left after it: {', '.join(f'{v} {r}' for r, v in rest.items())}; that pays for at most {more} more "
+                               f"villager ({free} free population)")
+        if not blocked and len(units) == 1:
+            unit = units[0]
+            per = max(1, KINDS["unit"][unit["id"]]["population"])
+            by_resources = lambda stock: [max(0, stock[r]) // amt for r, amt in unit["cost"].items() if amt]  # noqa: E731
+            # with other items (e.g. villagers while still paying for age_2): what is left after them; the model did this sum
+            # itself and answered 8 instead of 4 (the instructor's example questions, 2 Dec)
+            others = [i for i in lines if i is not unit]
+            left_over = {r: have[r] - total[r] + unit["cost"].get(r, 0) * unit["count"] for r in have}
+            fits = min([max(0, free) // per] + by_resources(left_over))
+            out["verdict"] += f". At most {fits} {unit['id']} possible now"
+            if others:
+                out["verdict"] += f" if {' and '.join(i['id'] for i in others)} {'is' if len(others) == 1 else 'are'} paid as well"
             house = KINDS["building"]["house"]
             left = {r: have[r] - house["cost"].get(r, 0) for r in have}
-            if pop > free and all(v >= 0 for v in left.values()):
+            if not others and pop > free and all(v >= 0 for v in left.values()):
                 # the model added the House up itself and got it wrong ("9 free population ... a House ... 10 archers", 26 Nov)
                 more = min([(max(0, free) + house["population_provided"]) // per] + by_resources(left))
                 price = ", ".join(f"{v} {r}" for r, v in house["cost"].items())
